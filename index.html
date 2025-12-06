@@ -1,0 +1,639 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pulmonary Nodule Helper (Fleischner + Lung-RADS + Brock-style Risk)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0;
+      padding: 1.5rem;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #020617;
+      border-radius: 1rem;
+      padding: 1.5rem 1.75rem 2rem;
+      box-shadow: 0 22px 45px rgba(15,23,42,0.9);
+      border: 1px solid #1f2937;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.6rem;
+      letter-spacing: 0.03em;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: baseline;
+    }
+    h1 span.badge {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      background: #0f766e;
+      color: #ecfdf5;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+    }
+    h2 {
+      font-size: 1.1rem;
+      margin-top: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+    p {
+      margin-top: 0.25rem;
+      margin-bottom: 0.25rem;
+      font-size: 0.9rem;
+      color: #9ca3af;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+    .card {
+      background: #020617;
+      border-radius: 0.9rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid #1f2937;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ca3af;
+      margin-bottom: 0.25rem;
+    }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 0.4rem 0.55rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+    }
+    select:focus, input[type="number"]:focus {
+      outline: 2px solid #0ea5e9;
+      outline-offset: 1px;
+      border-color: #0ea5e9;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.3rem;
+    }
+    .pill-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.2rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      color: #020617;
+      margin-top: 0.9rem;
+    }
+    .btn:active {
+      transform: translateY(1px);
+      filter: brightness(0.95);
+    }
+    .results {
+      margin-top: 1.4rem;
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.4fr);
+      gap: 1rem;
+    }
+    @media (max-width: 768px) {
+      .results {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .results-card {
+      background: #020617;
+      border-radius: 0.9rem;
+      border: 1px solid #1f2937;
+      padding: 0.9rem 1rem;
+    }
+    .results-card h3 {
+      margin: 0 0 0.25rem;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #9ca3af;
+    }
+    .guideline-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(56,189,248,0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,0.35);
+      margin-bottom: 0.4rem;
+    }
+    .guideline-pill.lungrads {
+      background: rgba(52,211,153,0.12);
+      color: #6ee7b7;
+      border-color: rgba(52,211,153,0.4);
+    }
+    .guideline-pill.brock {
+      background: rgba(249,115,22,0.12);
+      color: #fed7aa;
+      border-color: rgba(249,115,22,0.55);
+    }
+    .result-main {
+      font-size: 0.95rem;
+      color: #e5e7eb;
+      margin-bottom: 0.3rem;
+    }
+    .result-main strong {
+      font-size: 1.02rem;
+    }
+    .result-sub {
+      font-size: 0.9rem;
+      color: #9ca3af;
+    }
+    .badge-risk {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.1rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-left: 0.35rem;
+    }
+    .badge-low {
+      background: rgba(34,197,94,0.12);
+      color: #bbf7d0;
+      border: 1px solid rgba(34,197,94,0.4);
+    }
+    .badge-int {
+      background: rgba(234,179,8,0.12);
+      color: #fef9c3;
+      border: 1px solid rgba(234,179,8,0.4);
+    }
+    .badge-high {
+      background: rgba(220,38,38,0.16);
+      color: #fecaca;
+      border: 1px solid rgba(220,38,38,0.45);
+    }
+    .disclaimer {
+      margin-top: 1.1rem;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #6b7280;
+    }
+    a {
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>
+      Pulmonary Nodule Helper
+      <span class="badge">Fleischner + Lung-RADS + Brock-style risk*</span>
+    </h1>
+    <p>
+      Enter basic clinical and nodule data to get:
+      <strong>Fleischner</strong> (incidental nodules),
+      <strong>Lung-RADS</strong> (screening LDCT), and an
+      <strong>approximate Brock-style malignancy risk</strong> for the dominant nodule.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Context</h2>
+        <p>Select whether this CT is a screening LDCT or an incidental finding.</p>
+        <label for="context">Clinical context</label>
+        <select id="context">
+          <option value="screening">Screening LDCT (Lung-RADS)</option>
+          <option value="incidental" selected>Incidental nodule in adult (>35y, non-immunocompromised)</option>
+        </select>
+
+        <div class="pill-row" style="margin-top:0.6rem;">
+          <span class="pill-label">Overall clinical risk (for Fleischner):</span>
+        </div>
+        <select id="fleischnerRisk" style="margin-top:0.2rem;">
+          <option value="low" selected>Low risk (no or mild smoking history, no solid cancer risk factors)</option>
+          <option value="high">High risk (heavy smoking, prior lung cancer, strong FHx, etc.)</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <h2>2. Patient factors</h2>
+        <div class="grid" style="grid-template-columns: repeat(2,minmax(0,1fr)); gap:0.6rem;">
+          <div>
+            <label for="age">Age (years)</label>
+            <input type="number" id="age" min="18" max="100" value="65" step="1">
+          </div>
+          <div>
+            <label for="sex">Sex</label>
+            <select id="sex">
+              <option value="male">Male</option>
+              <option value="female" selected>Female</option>
+            </select>
+          </div>
+          <div>
+            <label for="fhx">Family Hx of lung cancer</label>
+            <select id="fhx">
+              <option value="no" selected>No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div>
+            <label for="emphysema">Emphysema on CT</label>
+            <select id="emphysema">
+              <option value="no" selected>No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Nodule characteristics (dominant / most suspicious)</h2>
+        <div class="grid" style="grid-template-columns: repeat(2,minmax(0,1fr)); gap:0.6rem;">
+          <div>
+            <label for="size">Nodule size (mm, max diameter)</label>
+            <input type="number" id="size" min="1" max="30" step="0.5" value="8">
+          </div>
+          <div>
+            <label for="noduleType">Nodule type</label>
+            <select id="noduleType">
+              <option value="solid" selected>Solid</option>
+              <option value="part-solid">Part-solid</option>
+              <option value="ggo">Ground-glass (pure)</option>
+            </select>
+          </div>
+          <div>
+            <label for="upperLobe">In upper lobe</label>
+            <select id="upperLobe">
+              <option value="no" selected>No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div>
+            <label for="spiculation">Spiculation</label>
+            <select id="spiculation">
+              <option value="no" selected>No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div>
+            <label for="count">Total nodule count on scan</label>
+            <input type="number" id="count" min="1" max="20" step="1" value="1">
+          </div>
+          <div>
+            <label for="solidComponent">Solid component (mm, for part-solid)</label>
+            <input type="number" id="solidComponent" min="0" max="30" step="0.5" value="4">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" id="calculateBtn">
+      <span>Calculate recommendations & risk</span>
+    </button>
+
+    <div class="results">
+      <div class="results-card">
+        <h3>Guideline output</h3>
+        <div id="fleischnerOutput">
+          <div class="guideline-pill">Fleischner 2017 – Incidental nodules</div>
+          <div class="result-main">—</div>
+          <div class="result-sub"></div>
+        </div>
+        <hr style="border:none;border-top:1px solid #1f2937;margin:0.6rem 0;">
+        <div id="lungradsOutput">
+          <div class="guideline-pill lungrads">Lung-RADS (baseline, simplified)</div>
+          <div class="result-main">—</div>
+          <div class="result-sub"></div>
+        </div>
+      </div>
+
+      <div class="results-card">
+        <h3>Approximate Brock-style malignancy risk*</h3>
+        <div id="brockOutput">
+          <div class="guideline-pill brock">PanCan-style nodule risk (educational)</div>
+          <div class="result-main">—</div>
+          <div class="result-sub"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>*Important clinical disclaimer:</strong>
+      This is an <em>educational prototype</em> that combines a simplified
+      implementation of <strong>Fleischner 2017</strong> and a baseline-focused,
+      simplified <strong>Lung-RADS</strong> decision tree with an
+      <strong>approximate Brock-style malignancy estimate</strong> using a
+      transparent logistic formula inspired by the PanCan/Brock model
+      (McWilliams et&nbsp;al., NEJM 2013). It is <strong>not the official Brock
+      calculator</strong>, is not validated, and must <strong>not</strong> be used
+      for real patient care, triage, or policy. For actual care, always consult
+      original guidelines and validated calculators such as the
+      British Thoracic Society PN risk tool (Brock/Herder) and your local
+      multidisciplinary team.
+    </div>
+  </div>
+
+  <script>
+    function valNum(id) {
+      var v = parseFloat(document.getElementById(id).value);
+      return isNaN(v) ? null : v;
+    }
+    function valSel(id) {
+      return document.getElementById(id).value;
+    }
+
+    function computeFleischner(size, type, risk, count) {
+      // Very condensed approximation of Fleischner 2017 logic
+      if (!size || size <= 0) return {
+        main: "Size not entered.",
+        sub: "Enter at least maximum diameter to see a Fleischner-based suggestion.",
+      };
+
+      const isHigh = (risk === "high");
+      const multi = (count && count > 1);
+
+      let main = "";
+      let sub = "";
+
+      if (type === "solid") {
+        if (!multi) {
+          if (size < 6) {
+            main = isHigh ?
+              "Single solid <6 mm, high-risk: optional CT at ~12 months." :
+              "Single solid <6 mm, low-risk: no routine follow-up.";
+            sub = "Adjust for morphology and patient factors; if very suspicious, consider follow-up despite low size.";
+          } else if (size >= 6 && size <= 8) {
+            main = "Single solid 6–8 mm: CT at 6–12 months, then consider CT at 18–24 months.";
+            if (isHigh) sub = "High-risk: generally obtain both 6–12 and 18–24 month CTs.";
+            else sub = "Low-risk: often a single follow-up at 6–12 months suffices if clearly stable.";
+          } else if (size > 8) {
+            main = "Single solid >8 mm: consider CT at ~3 months, PET-CT and/or tissue sampling.";
+            sub = "Management should be individualised (MDT) based on pre-test probability, comorbidity and patient preference.";
+          }
+        } else {
+          if (size < 6) {
+            main = "Multiple solid <6 mm: usually no routine follow-up.";
+            sub = "For high-risk patients, a 12-month CT can be considered.";
+          } else if (size >= 6 && size <= 8) {
+            main = "Multiple solid 6–8 mm: CT at 3–6 months, then consider CT at 18–24 months.";
+            sub = "Tailor to most suspicious nodule; high-risk patients generally receive both follow-ups.";
+          } else if (size > 8) {
+            main = "Multiple solid nodules with at least one >8 mm: manage as high-risk single solid >8 mm.";
+            sub = "Consider 3-month CT, PET-CT and/or biopsy of the dominant lesion.";
+          }
+        }
+      } else {
+        // Subsolid nodules
+        const dominantPS = (type === "part-solid");
+        if (!multi) {
+          if (!dominantPS) {
+            // pure GGO
+            if (size < 6) {
+              main = "Single pure ground-glass <6 mm: no routine follow-up recommended.";
+              sub = "Optional very long-term surveillance in selected patients with high concern.";
+            } else {
+              main = "Single pure ground-glass ≥6 mm: CT at 6–12 months, then q2 years up to 5 years.";
+              sub = "Monitor for growth or development of a solid component.";
+            }
+          } else {
+            // part-solid
+            main = "Single part-solid ≥6 mm: CT at 3–6 months; if persistent with solid part <6 mm, annual CT up to 5 years.";
+            sub = "If solid component ≥6 mm or grows, treat as invasive candidate (PET-CT / tissue diagnosis).";
+          }
+        } else {
+          // multiple subsolid
+          if (size < 6) {
+            main = "Multiple subsolid <6 mm: CT at 3–6 months, then if stable consider CT every 2 years up to 5 years.";
+            sub = "Focus on the most suspicious / largest nodules.";
+          } else {
+            main = "Multiple subsolid with at least one ≥6 mm: CT at 3–6 months, then tailor follow-up based on the most suspicious lesion.";
+            sub = "Persistent part-solid with sizeable solid component warrants oncologic evaluation.";
+          }
+        }
+      }
+
+      return { main, sub };
+    }
+
+    function computeLungRADS(size, type) {
+      // Simplified baseline Lung-RADS v1.1 inspired logic – no growth/new nodule logic.
+      if (!size || size <= 0) return {
+        main: "Size not entered.",
+        sub: "Enter size to see a simplified baseline Lung-RADS category.",
+      };
+
+      let category = 2;
+      let desc = "";
+      let recommendation = "";
+
+      if (type === "solid") {
+        if (size < 6) {
+          category = 2;
+          desc = "Solid <6 mm";
+          recommendation = "Continue annual screening LDCT (12 months).";
+        } else if (size >= 6 && size < 8) {
+          category = 3;
+          desc = "Solid 6–<8 mm";
+          recommendation = "Repeat LDCT in 6 months.";
+        } else if (size >= 8 && size <= 15) {
+          category = 4;
+          desc = "Solid ≥8–15 mm (suspicious)";
+          recommendation = "LDCT in 3 months, PET-CT and/or tissue sampling depending on pre-test probability.";
+        } else {
+          category = 4;
+          desc = "Solid >15 mm (very suspicious)";
+          recommendation = "Prompt diagnostic evaluation (PET-CT, tissue diagnosis) recommended.";
+        }
+      } else if (type === "ggo") {
+        if (size < 30) {
+          category = 2;
+          desc = "Pure ground-glass <30 mm";
+          recommendation = "Annual screening LDCT (12 months).";
+        } else {
+          category = 3;
+          desc = "Pure ground-glass ≥30 mm";
+          recommendation = "LDCT in 6 months; persistent large GGO may warrant prolonged surveillance.";
+        }
+      } else if (type === "part-solid") {
+        // For simplicity, base on overall size only here
+        if (size < 6) {
+          category = 2;
+          desc = "Part-solid <6 mm";
+          recommendation = "Annual LDCT.";
+        } else if (size >= 6 && size < 8) {
+          category = 3;
+          desc = "Part-solid 6–<8 mm";
+          recommendation = "LDCT in 6 months.";
+        } else {
+          category = 4;
+          desc = "Part-solid ≥8 mm";
+          recommendation = "LDCT in 3 months and/or PET-CT, tissue diagnosis as appropriate.";
+        }
+      }
+
+      return {
+        main: `Lung-RADS category ${category}: ${desc}`,
+        sub: recommendation + " (Simplified baseline logic only; consult full Lung-RADS v1.1 for formal use).",
+      };
+    }
+
+    function computeBrockApprox(age, sex, fhx, emphysema, size, type, upperLobe, spic, count) {
+      // Educational logistic model loosely inspired by PanCan/Brock.
+      // This is NOT the validated Brock model. Coefficients are approximate.
+      if (!size || size <= 0 || !age) {
+        return {
+          main: "Insufficient data for malignancy estimate.",
+          sub: "Enter at least age and nodule size to see an approximate risk band.",
+        };
+      }
+
+      const female = (sex === "female") ? 1 : 0;
+      const fh = (fhx === "yes") ? 1 : 0;
+      const emph = (emphysema === "yes") ? 1 : 0;
+      const ul = (upperLobe === "yes") ? 1 : 0;
+      const s = (spic === "yes") ? 1 : 0;
+      const nCount = count || 1;
+
+      let tSolid = 0, tPart = 0, tGGO = 0;
+      if (type === "solid") tSolid = 1;
+      else if (type === "part-solid") tPart = 1;
+      else if (type === "ggo") tGGO = 1;
+
+      // Approximate linear predictor – tuned for “reasonable” behaviour,
+      // not for calibration. Inspired by published ORs but not identical.
+      let lp = -6.5;              // baseline intercept
+      lp += 0.04 * (age - 60);    // age
+      lp += 0.8 * female;         // sex
+      lp += 0.35 * fh;            // family history
+      lp += 0.5 * emph;           // emphysema
+      lp += 0.08 * (size - 4);    // size effect
+      lp += 0.6 * ul;             // upper lobe
+      lp += 0.9 * s;              // spiculation
+      lp += 0.4 * tPart;          // part-solid
+      lp -= 0.2 * tGGO;           // pure GGO a bit lower than solid
+      lp -= 0.15 * (nCount - 1);  // more nodules slightly lower risk for each
+
+      const p = 1 / (1 + Math.exp(-lp));
+      const riskPct = Math.max(0, Math.min(100, p * 100));
+      let band = "";
+      let bandClass = "";
+      if (riskPct < 5) {
+        band = "Low";
+        bandClass = "badge-low";
+      } else if (riskPct < 65) {
+        band = "Intermediate";
+        bandClass = "badge-int";
+      } else {
+        band = "High";
+        bandClass = "badge-high";
+      }
+
+      const main = `Approximate malignancy probability ≈ ${riskPct.toFixed(1)}%`;
+      const sub = "Risk band: " + band +
+        ". This is a Brock-inspired educational estimate with approximate coefficients, not the official PanCan/Brock model. " +
+        "For clinical decisions, use a validated calculator (e.g. BTS PN Calculator Brock model) and multidisciplinary review.";
+
+      return { main, sub, band, bandClass };
+    }
+
+    function updateOutputs() {
+      const context = valSel("context");
+      const fleischnerRisk = valSel("fleischnerRisk");
+      const age = valNum("age");
+      const sex = valSel("sex");
+      const fhx = valSel("fhx");
+      const emphysema = valSel("emphysema");
+      const size = valNum("size");
+      const type = valSel("noduleType");
+      const upperLobe = valSel("upperLobe");
+      const spic = valSel("spiculation");
+      const count = valNum("count") || 1;
+
+      // Fleischner: only meaningful for incidental
+      const fl = computeFleischner(size, type, fleischnerRisk, count);
+      const flMain = (context === "incidental")
+        ? fl.main
+        : "For screening LDCT, management should follow Lung-RADS; Fleischner typically applies to incidentally detected nodules.";
+      const flSub = (context === "incidental")
+        ? fl.sub
+        : fl.sub + " Use with caution; this context is primarily screening.";
+
+      const flMainEl = document.querySelector("#fleischnerOutput .result-main");
+      const flSubEl = document.querySelector("#fleischnerOutput .result-sub");
+      flMainEl.textContent = flMain;
+      flSubEl.textContent = flSub;
+
+      // Lung-RADS: only meaningful for screening
+      const lr = computeLungRADS(size, type);
+      const lrMain = (context === "screening")
+        ? lr.main
+        : "Lung-RADS is designed for structured LDCT screening programs; for purely incidental nodules, rely primarily on Fleischner.";
+      const lrSub = (context === "screening")
+        ? lr.sub
+        : lr.sub + " Use cautiously outside a formal screening cohort.";
+
+      const lrMainEl = document.querySelector("#lungradsOutput .result-main");
+      const lrSubEl = document.querySelector("#lungradsOutput .result-sub");
+      lrMainEl.textContent = lrMain;
+      lrSubEl.textContent = lrSub;
+
+      // Brock-style approximate risk
+      const b = computeBrockApprox(age, sex, fhx, emphysema, size, type, upperLobe, spic, count);
+      const bMainEl = document.querySelector("#brockOutput .result-main");
+      const bSubEl = document.querySelector("#brockOutput .result-sub");
+      bMainEl.innerHTML = "";
+      if (b.bandClass) {
+        const spanText = document.createElement("span");
+        spanText.textContent = b.main;
+        bMainEl.appendChild(spanText);
+
+        const badge = document.createElement("span");
+        badge.className = "badge-risk " + b.bandClass;
+        badge.textContent = b.band + " risk band";
+        bMainEl.appendChild(badge);
+      } else {
+        bMainEl.textContent = b.main;
+      }
+      bSubEl.textContent = b.sub;
+    }
+
+    document.getElementById("calculateBtn").addEventListener("click", updateOutputs);
+
+    // Initial run
+    updateOutputs();
+  </script>
+</body>
+</html>
